@@ -32,8 +32,17 @@ class PaymentProvider(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         providers = super().create(vals_list)
-        providers.filtered(lambda p: p.code == 'atix')._atix_ensure_card_payment_method()
+        if not self.env.context.get('atix_skip_ensure_payment_method'):
+            providers.filtered(lambda p: p.code == 'atix')._ensure_atix_payment_method()
         return providers
+
+    def copy(self, default=None):
+        copied_providers = super(
+            PaymentProvider,
+            self.with_context(atix_skip_ensure_payment_method=True),
+        ).copy(default=default).with_env(self.env)
+        copied_providers.filtered(lambda p: p.code == 'atix')._ensure_atix_payment_method()
+        return copied_providers
 
     @api.depends('code', 'website_id', 'website_id.domain')
     def _compute_payment_atix_return_url(self):
@@ -69,14 +78,16 @@ class PaymentProvider(models.Model):
             return self.redirect_form_view_id or self.env.ref('payment.generic_redirect_form')
         return super()._get_redirect_form_view(is_validation=is_validation)
 
-    def _atix_ensure_card_payment_method(self):
+    def _ensure_atix_payment_method(self):
         """Ensure every ATIX provider owns its dedicated 'card' payment method in Odoo 20."""
         # Sudo is needed during provider setup/installation to create the provider's own card method.
         PaymentMethod = self.env['payment.method'].sudo().with_context(active_test=False)
         if 'provider_id' not in PaymentMethod._fields:
             return
         template_pm = self.env.ref('payment.payment_method_card', raise_if_not_found=False)
-        if not template_pm:
+        if template_pm:
+            template_pm = template_pm.sudo()
+        else:
             template_pm = PaymentMethod.search([('code', '=', 'card')], limit=1)
         for provider in self.sudo().filtered(lambda p: p.code == 'atix'):
             existing = PaymentMethod.search([

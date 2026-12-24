@@ -95,7 +95,7 @@ class PaymentTransaction(models.Model):
             self._set_error(str(err))
             return fallback_redirect
 
-        self.write({'atix_token': token})
+        self.with_context(payment_safe_write=True).write({'atix_token': token})
         self._set_pending()
         _logger.info(
             "payment_atix: session initialized for tx %s (id=%s, currency=%s, env=%s)",
@@ -488,7 +488,7 @@ class PaymentTransaction(models.Model):
                 vals['atix_reference_code'] = reference_code
                 vals['provider_reference'] = reference_code
             if vals:
-                self.write(vals)
+                self.with_context(payment_safe_write=True).write(vals)
             self._set_done()
             _logger.info(
                 "payment_atix: tx %s marked done (id=%s, currency=%s, env=%s, result_code=%s)",
@@ -504,7 +504,7 @@ class PaymentTransaction(models.Model):
                 vals['atix_reference_code'] = reference_code
                 vals['provider_reference'] = reference_code
             if vals:
-                self.write(vals)
+                self.with_context(payment_safe_write=True).write(vals)
             self._set_canceled(state_message=_("Transaction canceled by ATIX."))
             _logger.info(
                 "payment_atix: tx %s marked canceled (id=%s, currency=%s, env=%s, result_code=%s)",

@@ -9,7 +9,7 @@ def post_init_hook(env):
     atix_providers = env['payment.provider'].with_context(active_test=False).search([
         ('code', '=', 'atix'),
     ])
-    atix_providers._atix_ensure_card_payment_method()
+    atix_providers._ensure_atix_payment_method()
 
 
 def uninstall_hook(env):
