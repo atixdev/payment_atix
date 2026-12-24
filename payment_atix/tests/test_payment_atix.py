@@ -262,6 +262,7 @@ class TestPaymentAtix(AtixCommon):
             mock_resp = self._mock_http_response(200, payload)
             with patch(REQUESTS_POST_PATH, return_value=mock_resp):
                 tx._atix_check_status(run_processing=True)
+            self._atix_process_queued_data(tx)
 
             expected_ref = 'ATIX-REF-LIST' if idx == 1 else 'ATIX-REF-DICT'
             self.assertEqual(tx.state, 'done')
@@ -281,6 +282,7 @@ class TestPaymentAtix(AtixCommon):
         }])
         with patch(REQUESTS_POST_PATH, return_value=resp_cancel):
             tx_cancel._atix_check_status(run_processing=True)
+        self._atix_process_queued_data(tx_cancel)
         self.assertEqual(tx_cancel.state, 'cancel')
         self.assertEqual(tx_cancel.atix_reference_code, 'ATIX-REF-CANCEL')
 
@@ -293,6 +295,7 @@ class TestPaymentAtix(AtixCommon):
         }])
         with patch(REQUESTS_POST_PATH, return_value=resp_wait):
             tx_wait._atix_check_status(run_processing=True)
+        self.assertEqual(self._atix_process_queued_data(tx_wait), 0)
         self.assertEqual(tx_wait.state, 'pending')
 
     # 11. Reference mismatch -> not approved; TotalAmount mismatch -> error; matching -> done
@@ -310,6 +313,7 @@ class TestPaymentAtix(AtixCommon):
             'odoo.addons.payment_atix.models.payment_transaction'
         ):
             tx_ref._atix_check_status(run_processing=True)
+            self._atix_process_queued_data(tx_ref)
         self.assertEqual(tx_ref.state, 'pending')
         self.assertFalse(tx_ref.atix_reference_code)
 
@@ -323,9 +327,11 @@ class TestPaymentAtix(AtixCommon):
             'Reference': 'ATIX-AMT-BAD',
         }])
         with patch(REQUESTS_POST_PATH, return_value=resp_amt), mute_logger(
-            'odoo.addons.payment_atix.models.payment_transaction'
+            'odoo.addons.payment_atix.models.payment_transaction',
+            'odoo.addons.payment.models.payment_transaction',
         ):
             tx_amt._atix_check_status(run_processing=True)
+            self._atix_process_queued_data(tx_amt)
         self.assertEqual(tx_amt.state, 'error')
 
         tx_ok = self._create_transaction(flow='redirect', reference='ATIX-AMT-OK')
@@ -339,6 +345,7 @@ class TestPaymentAtix(AtixCommon):
         }])
         with patch(REQUESTS_POST_PATH, return_value=resp_ok):
             tx_ok._atix_check_status(run_processing=True)
+            self._atix_process_queued_data(tx_ok)
         self.assertEqual(tx_ok.state, 'done')
 
     # 12. Idempotency: duplicate '00' update does not reprocess
@@ -354,6 +361,7 @@ class TestPaymentAtix(AtixCommon):
         }])
         with patch(REQUESTS_POST_PATH, return_value=resp) as mock_post:
             tx._atix_check_status(run_processing=True)
+            self._atix_process_queued_data(tx)
             tx._atix_check_status(run_processing=True)
         self.assertEqual(mock_post.call_count, 1)
         self.assertEqual(tx.state, 'done')
@@ -389,7 +397,7 @@ class TestPaymentAtix(AtixCommon):
             }])
             with patch(REQUESTS_POST_PATH, return_value=resp) as mock_post:
                 self.env['payment.transaction']._cron_request_payment_atix_status()
-            tx_recent._run_processing()
+            self._atix_process_queued_data(tx_recent)
 
         self.assertEqual(mock_post.call_count, 1)
         self.assertEqual(tx_old.state, 'pending')
@@ -554,6 +562,7 @@ class TestPaymentAtix(AtixCommon):
 
         mock_commit.assert_not_called()
         self.assertEqual(test_events, ['record', 'run_processing'])
+        self._atix_process_queued_data(tx_in_test)
         self.assertEqual(tx_in_test.state, 'done')
 
         # Case B: Outside tests (current_test=False) with run_processing=True,
