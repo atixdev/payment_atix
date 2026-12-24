@@ -4,6 +4,8 @@
     "category": "Accounting/Payment Providers",
     "summary": "Accept online payments in PEN and USD with the Atix payment gateway",
     "author": "ATIX",
+    "website": "https://atix.com.pe",
+    "support": "soporte@atix.com.pe",
     "license": "OPL-1",
     "depends": ["payment", "website_sale"],
     "data": [

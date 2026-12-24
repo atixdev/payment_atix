@@ -58,6 +58,10 @@ API keys are never sent to the customer's browser.
 3. Complete or cancel the payment on the ATIX Sandbox page.
 4. You will be redirected back to Odoo (`/payment_atix/status/<token>` -> `/payment/status`), where Odoo verifies the final status server-to-server with ATIX and updates the transaction automatically.
 
+## Support
+
+For technical support or inquiries, contact [soporte@atix.com.pe](mailto:soporte@atix.com.pe).
+
 ## License
 
 This module is licensed under the **Odoo Proprietary License v1.0 (OPL-1)**. See [LICENSE](LICENSE) for details.

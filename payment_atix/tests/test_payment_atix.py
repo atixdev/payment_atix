@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import requests
 
-from odoo import Command
+from odoo import Command, modules
 from odoo.exceptions import AccessError
 from odoo.tests import tagged
 from odoo.tools import convert_file, file_open, mute_logger
@@ -485,6 +485,92 @@ class TestPaymentAtix(AtixCommon):
         self.assertFalse(
             self.atix._atix_verify_webhook_signature('', 'TX-001', '00', 'test_secret_key', expected_sig)
         )
+
+    # 22. Commit before _run_processing outside tests, never inside tests or cron
+    def test_22_commit_before_run_processing_outside_tests(self):
+        # Case A: Inside tests (current_test=True), no commit is performed before _run_processing.
+        tx_in_test = self._create_transaction(flow='redirect', reference='ATIX-COMMIT-TEST')
+        tx_in_test.write({'atix_token': 'tok_commit_test'})
+        tx_in_test._set_pending()
+        resp_in_test = self._mock_http_response(200, [{
+            'ResultCode': '00',
+            'ReferenceCode': 'REF-COMMIT-TEST',
+            'TotalAmount': self.amount,
+            'Reference': 'ATIX-COMMIT-TEST',
+        }])
+        test_events = []
+        orig_record = type(tx_in_test)._record
+        orig_run_processing = type(tx_in_test)._run_processing
+
+        def spy_record(rec, *args, **kwargs):
+            test_events.append('record')
+            return orig_record(rec, *args, **kwargs)
+
+        def spy_run_processing(rec, *args, **kwargs):
+            test_events.append('run_processing')
+            return orig_run_processing(rec, *args, **kwargs)
+
+        with patch(REQUESTS_POST_PATH, return_value=resp_in_test), \
+                patch.object(modules.module, 'current_test', True), \
+                patch.object(tx_in_test.env.cr, 'commit', side_effect=lambda: test_events.append('commit')) as mock_commit, \
+                patch.object(type(tx_in_test), '_record', spy_record), \
+                patch.object(type(tx_in_test), '_run_processing', spy_run_processing):
+            tx_in_test._atix_check_status(run_processing=True)
+
+        mock_commit.assert_not_called()
+        self.assertEqual(test_events, ['record', 'run_processing'])
+        self.assertEqual(tx_in_test.state, 'done')
+
+        # Case B: Outside tests (current_test=False) with run_processing=True,
+        # commit() runs strictly after _record() and before _run_processing().
+        tx_prod = self._create_transaction(flow='redirect', reference='ATIX-COMMIT-PROD')
+        tx_prod.write({'atix_token': 'tok_commit_prod'})
+        tx_prod._set_pending()
+        resp_prod = self._mock_http_response(200, [{
+            'ResultCode': '00',
+            'ReferenceCode': 'REF-COMMIT-PROD',
+            'TotalAmount': self.amount,
+            'Reference': 'ATIX-COMMIT-PROD',
+        }])
+        prod_events = []
+
+        def mock_record(rec, *args, **kwargs):
+            prod_events.append('record')
+
+        def mock_run_processing(rec, *args, **kwargs):
+            prod_events.append('run_processing')
+
+        with patch(REQUESTS_POST_PATH, return_value=resp_prod), \
+                patch.object(modules.module, 'current_test', False), \
+                patch.object(tx_prod.env.cr, 'commit', side_effect=lambda: prod_events.append('commit')) as mock_commit, \
+                patch.object(type(tx_prod), '_record', mock_record), \
+                patch.object(type(tx_prod), '_run_processing', mock_run_processing):
+            tx_prod._atix_check_status(run_processing=True)
+
+        mock_commit.assert_called_once()
+        self.assertEqual(prod_events, ['record', 'commit', 'run_processing'])
+
+        # Case C: Cron calls with run_processing=False must never commit or run_processing.
+        tx_cron = self._create_transaction(flow='redirect', reference='ATIX-COMMIT-CRON')
+        tx_cron.write({'atix_token': 'tok_commit_cron'})
+        tx_cron._set_pending()
+        resp_cron = self._mock_http_response(200, [{
+            'ResultCode': '00',
+            'ReferenceCode': 'REF-COMMIT-CRON',
+            'TotalAmount': self.amount,
+            'Reference': 'ATIX-COMMIT-CRON',
+        }])
+        cron_events = []
+
+        with patch(REQUESTS_POST_PATH, return_value=resp_cron), \
+                patch.object(modules.module, 'current_test', False), \
+                patch.object(tx_cron.env.cr, 'commit', side_effect=lambda: cron_events.append('commit')) as mock_commit, \
+                patch.object(type(tx_cron), '_record', lambda rec, *a, **kw: cron_events.append('record')), \
+                patch.object(type(tx_cron), '_run_processing', lambda rec, *a, **kw: cron_events.append('run_processing')):
+            tx_cron._atix_check_status(run_processing=False)
+
+        mock_commit.assert_not_called()
+        self.assertEqual(cron_events, ['record'])
 
 
 @tagged('post_install', '-at_install')

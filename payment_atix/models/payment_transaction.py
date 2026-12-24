@@ -5,7 +5,7 @@ from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 import requests
 
-from odoo import _, api, fields, models
+from odoo import _, api, fields, models, modules
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import SQL
 
@@ -382,6 +382,10 @@ class PaymentTransaction(models.Model):
             }
             tx._record(payment_data)
             if run_processing:
+                if not modules.module.current_test:
+                    # Commit payment.data and release the row lock before _run_processing()
+                    # opens a separate cursor using FOR UPDATE SKIP LOCKED.
+                    self.env.cr.commit()
                 tx._run_processing()
 
     @api.model
