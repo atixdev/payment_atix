@@ -258,7 +258,7 @@ class TestPaymentAtix(AtixCommon):
         ], start=1):
             tx = self._create_transaction(flow='redirect', reference=f'ATIX-DONE-{idx}')
             tx.with_context(payment_safe_write=True).write({'atix_token': f'tok_done_{idx}'})
-            tx._set_pending()
+            tx.with_context(payment_safe_write=True)._set_pending()
             mock_resp = self._mock_http_response(200, payload)
             with patch(REQUESTS_POST_PATH, return_value=mock_resp):
                 tx._atix_check_status(run_processing=True)
@@ -272,7 +272,7 @@ class TestPaymentAtix(AtixCommon):
     def test_10_result_code_cancel_and_other_unchanged(self):
         tx_cancel = self._create_transaction(flow='redirect', reference='ATIX-CANCEL-1')
         tx_cancel.with_context(payment_safe_write=True).write({'atix_token': 'tok_cancel_1'})
-        tx_cancel._set_pending()
+        tx_cancel.with_context(payment_safe_write=True)._set_pending()
         resp_cancel = self._mock_http_response(200, [{
             'ResultCode': '-99',
             'ReferenceCode': 'ATIX-REF-CANCEL',
@@ -286,7 +286,7 @@ class TestPaymentAtix(AtixCommon):
 
         tx_wait = self._create_transaction(flow='redirect', reference='ATIX-WAIT-1')
         tx_wait.with_context(payment_safe_write=True).write({'atix_token': 'tok_wait_1'})
-        tx_wait._set_pending()
+        tx_wait.with_context(payment_safe_write=True)._set_pending()
         resp_wait = self._mock_http_response(200, [{
             'ResultCode': '01',
             'Reference': 'ATIX-WAIT-1',
@@ -299,7 +299,7 @@ class TestPaymentAtix(AtixCommon):
     def test_11_reference_and_amount_validation(self):
         tx_ref = self._create_transaction(flow='redirect', reference='ATIX-REF-ORIG')
         tx_ref.with_context(payment_safe_write=True).write({'atix_token': 'tok_ref_mismatch'})
-        tx_ref._set_pending()
+        tx_ref.with_context(payment_safe_write=True)._set_pending()
         resp_ref = self._mock_http_response(200, [{
             'ResultCode': '00',
             'ReferenceCode': 'REF-BAD',
@@ -315,7 +315,7 @@ class TestPaymentAtix(AtixCommon):
 
         tx_amt = self._create_transaction(flow='redirect', reference='ATIX-AMT-BAD')
         tx_amt.with_context(payment_safe_write=True).write({'atix_token': 'tok_amt_bad'})
-        tx_amt._set_pending()
+        tx_amt.with_context(payment_safe_write=True)._set_pending()
         resp_amt = self._mock_http_response(200, [{
             'ResultCode': '00',
             'ReferenceCode': 'REF-AMT-BAD',
@@ -330,7 +330,7 @@ class TestPaymentAtix(AtixCommon):
 
         tx_ok = self._create_transaction(flow='redirect', reference='ATIX-AMT-OK')
         tx_ok.with_context(payment_safe_write=True).write({'atix_token': 'tok_amt_ok'})
-        tx_ok._set_pending()
+        tx_ok.with_context(payment_safe_write=True)._set_pending()
         resp_ok = self._mock_http_response(200, [{
             'ResultCode': '00',
             'ReferenceCode': 'REF-AMT-OK',
@@ -345,7 +345,7 @@ class TestPaymentAtix(AtixCommon):
     def test_12_idempotency_duplicate_done(self):
         tx = self._create_transaction(flow='redirect', reference='ATIX-IDEM-1')
         tx.with_context(payment_safe_write=True).write({'atix_token': 'tok_idem_1'})
-        tx._set_pending()
+        tx.with_context(payment_safe_write=True)._set_pending()
         resp = self._mock_http_response(200, [{
             'ResultCode': '00',
             'ReferenceCode': 'REF-IDEM-1',
@@ -373,12 +373,12 @@ class TestPaymentAtix(AtixCommon):
         with self.mock_datetime_and_now(datetime(2026, 6, 1, 8, 0, 0)):
             tx_old = self._create_transaction(flow='redirect', reference='ATIX-CRON-OLD')
             tx_old.with_context(payment_safe_write=True).write({'atix_token': 'tok_cron_old'})
-            tx_old._set_pending()
+            tx_old.with_context(payment_safe_write=True)._set_pending()
 
         with self.mock_datetime_and_now(datetime(2026, 6, 1, 14, 0, 0)):
             tx_recent = self._create_transaction(flow='redirect', reference='ATIX-CRON-RECENT')
             tx_recent.with_context(payment_safe_write=True).write({'atix_token': 'tok_cron_recent'})
-            tx_recent._set_pending()
+            tx_recent.with_context(payment_safe_write=True)._set_pending()
 
         with self.mock_datetime_and_now(datetime(2026, 6, 1, 15, 0, 0)):
             resp = self._mock_http_response(200, [{
@@ -526,7 +526,7 @@ class TestPaymentAtix(AtixCommon):
         # Case A: Inside tests (current_test=True), no commit is performed before _run_processing.
         tx_in_test = self._create_transaction(flow='redirect', reference='ATIX-COMMIT-TEST')
         tx_in_test.with_context(payment_safe_write=True).write({'atix_token': 'tok_commit_test'})
-        tx_in_test._set_pending()
+        tx_in_test.with_context(payment_safe_write=True)._set_pending()
         resp_in_test = self._mock_http_response(200, [{
             'ResultCode': '00',
             'ReferenceCode': 'REF-COMMIT-TEST',
@@ -560,7 +560,7 @@ class TestPaymentAtix(AtixCommon):
         # commit() runs strictly after _record() and before _run_processing().
         tx_prod = self._create_transaction(flow='redirect', reference='ATIX-COMMIT-PROD')
         tx_prod.with_context(payment_safe_write=True).write({'atix_token': 'tok_commit_prod'})
-        tx_prod._set_pending()
+        tx_prod.with_context(payment_safe_write=True)._set_pending()
         resp_prod = self._mock_http_response(200, [{
             'ResultCode': '00',
             'ReferenceCode': 'REF-COMMIT-PROD',
@@ -588,7 +588,7 @@ class TestPaymentAtix(AtixCommon):
         # Case C: Cron calls with run_processing=False must never commit or run_processing.
         tx_cron = self._create_transaction(flow='redirect', reference='ATIX-COMMIT-CRON')
         tx_cron.with_context(payment_safe_write=True).write({'atix_token': 'tok_commit_cron'})
-        tx_cron._set_pending()
+        tx_cron.with_context(payment_safe_write=True)._set_pending()
         resp_cron = self._mock_http_response(200, [{
             'ResultCode': '00',
             'ReferenceCode': 'REF-COMMIT-CRON',
@@ -615,7 +615,7 @@ class TestPaymentAtixController(AtixCommon, PaymentHttpCommon):
     def test_13_http_return_route(self):
         tx = self._create_transaction(flow='redirect', reference='ATIX-HTTP-1')
         tx.with_context(payment_safe_write=True).write({'atix_token': 'tok_http_valid'})
-        tx._set_pending()
+        tx.with_context(payment_safe_write=True)._set_pending()
 
         resp_done = self._mock_http_response(200, [{
             'ResultCode': '00',

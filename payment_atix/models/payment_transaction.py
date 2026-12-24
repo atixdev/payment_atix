@@ -73,7 +73,7 @@ class PaymentTransaction(models.Model):
                 currency_code,
                 self.provider_id._atix_get_env_label(),
             )
-            self._set_error(msg)
+            self.with_context(payment_safe_write=True)._set_error(msg)
             return fallback_redirect
 
         api_key = self.provider_id._atix_get_api_key(currency_code)
@@ -86,17 +86,17 @@ class PaymentTransaction(models.Model):
                 currency_code,
                 self.provider_id._atix_get_env_label(),
             )
-            self._set_error(msg)
+            self.with_context(payment_safe_write=True)._set_error(msg)
             return fallback_redirect
 
         try:
             action_url, url_params, token = self._atix_authenticate(api_key, currency_code)
         except UserError as err:
-            self._set_error(str(err))
+            self.with_context(payment_safe_write=True)._set_error(str(err))
             return fallback_redirect
 
         self.with_context(payment_safe_write=True).write({'atix_token': token})
-        self._set_pending()
+        self.with_context(payment_safe_write=True)._set_pending()
         _logger.info(
             "payment_atix: session initialized for tx %s (id=%s, currency=%s, env=%s)",
             self.reference,
@@ -468,7 +468,9 @@ class PaymentTransaction(models.Model):
                         self.currency_id.name,
                         env_label,
                     )
-                    self._set_error(_("ATIX returned an invalid transaction amount."))
+                    self.with_context(payment_safe_write=True)._set_error(
+                        _("ATIX returned an invalid transaction amount.")
+                    )
                     return
                 if self.currency_id.compare_amounts(parsed_amount, self.amount) != 0:
                     _logger.warning(
@@ -478,7 +480,7 @@ class PaymentTransaction(models.Model):
                         self.currency_id.name,
                         env_label,
                     )
-                    self._set_error(
+                    self.with_context(payment_safe_write=True)._set_error(
                         _("The amount returned by ATIX does not match the transaction amount.")
                     )
                     return
@@ -489,7 +491,7 @@ class PaymentTransaction(models.Model):
                 vals['provider_reference'] = reference_code
             if vals:
                 self.with_context(payment_safe_write=True).write(vals)
-            self._set_done()
+            self.with_context(payment_safe_write=True)._set_done()
             _logger.info(
                 "payment_atix: tx %s marked done (id=%s, currency=%s, env=%s, result_code=%s)",
                 self.reference,
@@ -505,7 +507,9 @@ class PaymentTransaction(models.Model):
                 vals['provider_reference'] = reference_code
             if vals:
                 self.with_context(payment_safe_write=True).write(vals)
-            self._set_canceled(state_message=_("Transaction canceled by ATIX."))
+            self.with_context(payment_safe_write=True)._set_canceled(
+                state_message=_("Transaction canceled by ATIX.")
+            )
             _logger.info(
                 "payment_atix: tx %s marked canceled (id=%s, currency=%s, env=%s, result_code=%s)",
                 self.reference,
