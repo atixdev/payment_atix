@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Proveedor de pago: ATIX</title>
+</head>
+<body>
+<section class="oe_container py-4">
+    <div class="container">
+        <div class="row justify-content-center text-center mb-4">
+            <div class="col-lg-10">
+                <h1 class="display-4 font-weight-bold mb-3">Proveedor de pago: ATIX</h1>
+                <p class="lead text-muted">
+                    Accept online card payments in <strong>PEN</strong> and <strong>USD</strong> in Odoo 19.0
+                    through the ATIX payment gateway using Odoo's standard redirect flow.
+                </p>
+                <div class="mt-4">
+                    <img src="banner.png" alt="ATIX Payment Provider Banner" class="img-fluid rounded shadow-sm"/>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="alert alert-info" role="alert">
+                    <h4 class="alert-heading">External Service Required</h4>
+                    <p class="mb-2">
+                        This module connects to the external <strong>ATIX Payment Gateway</strong> service.
+                        You must have an active ATIX merchant account and valid API keys for
+                        <strong>PEN</strong> and/or <strong>USD</strong> (Sandbox keys for testing and
+                        Production keys for live operations).
+                    </p>
+                    <p class="mb-0">
+                        <strong>Data sent to ATIX:</strong> When a customer initiates a payment, Odoo sends
+                        only the transaction total amount, currency code (<code>PEN</code> or <code>USD</code>),
+                        unique Odoo transaction reference, and the customer's email address from your server
+                        to ATIX. API keys are never exposed to the customer's browser.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h3 class="card-title h5 font-weight-bold">Key Capabilities</h3>
+                        <ul class="mb-0">
+                            <li>Standard Odoo 19 redirect payment flow with no custom JavaScript or external scripts.</li>
+                            <li>Independent API keys for Peruvian Soles (<strong>PEN</strong>) and US Dollars (<strong>USD</strong>); configure one or both currencies.</li>
+                            <li>Native support for <strong>Test Mode</strong> (ATIX Sandbox) and <strong>Enabled</strong> (ATIX Production).</li>
+                            <li>Server-side transaction verification with amount and reference validation before confirmation.</li>
+                            <li>Automatic status check scheduled every <strong>2 minutes</strong> for pending payments within the last 6 hours.</li>
+                            <li>Manual status query action on transactions restricted to System Administrators.</li>
+                            <li>Works across eCommerce checkout, customer invoices, and payment links.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h3 class="card-title h5 font-weight-bold">Compatibility &amp; Security</h3>
+                        <ul class="mb-0">
+                            <li><strong>Odoo Version:</strong> 19.0 (Community and Enterprise).</li>
+                            <li><strong>Hosting:</strong> Compatible with On-Premise deployments and Odoo.sh.</li>
+                            <li><strong>Dependencies:</strong> <code>payment</code> and <code>website_sale</code>.</li>
+                            <li><strong>Access Control:</strong> API keys and manual status checks are restricted to <code>base.group_system</code>.</li>
+                            <li><strong>Idempotency:</strong> Row-level locking prevents duplicate confirmations across customer returns and background polling.</li>
+                            <li><strong>Database Neutralization:</strong> Automatically clears stored API keys and unpublishes ATIX providers on neutralized databases.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h2 class="h4 font-weight-bold mb-3">Installation &amp; Step-by-Step Configuration</h2>
+                        <ol class="mb-0">
+                            <li class="mb-2">
+                                <strong>Install the module:</strong> Place <code>payment_atix</code> in your addons
+                                directory, update the Apps list, and install <strong>Proveedor de pago: ATIX</strong>.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Open the ATIX provider:</strong> Navigate to
+                                <em>Website &gt; Configuration &gt; Payment Providers</em> (or
+                                <em>Accounting &gt; Configuration &gt; Payment Providers</em>) and select <strong>ATIX</strong>.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Enter your API keys:</strong> In the <em>Credentials</em> tab, fill in
+                                <strong>API Key (PEN)</strong> and/or <strong>API Key (USD)</strong> according to the
+                                currencies your store accepts.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Select the environment:</strong> Set the provider state to
+                                <strong>Test Mode</strong> for ATIX Sandbox testing, or <strong>Enabled</strong> for
+                                live Production payments.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Copy the Return URL to the ATIX Dashboard:</strong> Copy the read-only
+                                <strong>Return URL</strong> displayed in the Credentials tab
+                                (<code>&lt;your-odoo-base-url&gt;/payment_atix/status/{{{tokenid}}}</code>).
+                                Open the ATIX merchant dashboard at <code>dashboard.atix.com.pe</code> and paste this
+                                URL into both the <strong>approved</strong> and <strong>rejected</strong> redirect fields.
+                            </li>
+                            <li>
+                                <strong>Test a payment:</strong> With the provider in <strong>Test Mode</strong> and
+                                Sandbox keys configured, run a test checkout in PEN or USD and confirm the transaction
+                                updates on <code>/payment/status</code>.
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12 mb-3">
+                <h2 class="h4 font-weight-bold">ATIX Dashboard Configuration</h2>
+                <p class="text-muted">
+                    Configure the return URL copied from Odoo in your ATIX merchant dashboard
+                    (<code>dashboard.atix.com.pe</code>) for both approved and rejected payment redirects.
+                </p>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card shadow-sm h-100">
+                    <img src="image3.png" alt="ATIX Dashboard Configuration Step 1" class="card-img-top img-fluid"/>
+                    <div class="card-body">
+                        <p class="card-text small text-muted mb-0">
+                            Locate your merchant integration settings in the ATIX dashboard (<code>dashboard.atix.com.pe</code>).
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card shadow-sm h-100">
+                    <img src="image4.png" alt="ATIX Dashboard Configuration Step 2" class="card-img-top img-fluid"/>
+                    <div class="card-body">
+                        <p class="card-text small text-muted mb-0">
+                            Paste the Return URL from Odoo into both approved and rejected redirect URL fields.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h2 class="h4 font-weight-bold mb-2">Automatic Reconciliation &amp; Manual Verification</h2>
+                        <p class="mb-2">
+                            If a customer closes their browser before returning from ATIX, the scheduled action
+                            <strong>Consulta estado de pago por pasarela ATIX</strong> runs every
+                            <strong>2 minutes</strong> to query ATIX for pending transactions created within the last
+                            6 hours and reconcile their final status automatically.
+                        </p>
+                        <p class="mb-0">
+                            System Administrators can also trigger an on-demand check directly from the
+                            <strong>Action</strong> menu of any ATIX payment transaction record.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 text-center">
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <h3 class="h5 font-weight-bold mb-2">Support &amp; License</h3>
+                        <p class="mb-1">
+                            Need assistance with installation or configuration? Contact ATIX Support at
+                            <a href="mailto:soporte@atix.com.pe">soporte@atix.com.pe</a>.
+                        </p>
+                        <p class="small text-muted mb-0">
+                            Licensed under the Odoo Proprietary License v1.0 (OPL-1).
+                            Copyright &copy; 2026 Global Bridge Connections S.A.C.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>
