@@ -1,0 +1,174 @@
+<section class="oe_container">
+    <div class="oe_row oe_spaced">
+        <div class="col-12 text-center mb-4">
+            <h1 class="oe_slogan">Payment Provider: ATIX</h1>
+            <h3 class="oe_subtitle text-muted">
+                Accept online card payments in PEN and USD on Odoo 20.0
+            </h3>
+        </div>
+        <div class="col-12 text-center mb-4">
+            <img src="banner.png" alt="ATIX Payment Provider Banner" class="img-fluid rounded shadow-sm"/>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container bg-light py-4">
+    <div class="container">
+        <h2 class="mb-3">Overview</h2>
+        <p class="lead">
+            <strong>Payment Provider: ATIX</strong> integrates the ATIX payment gateway into Odoo 20.0
+            using Odoo's standard redirect checkout flow. Customers can pay online in Peruvian Soles
+            (<strong>PEN</strong>) and US Dollars (<strong>USD</strong>) across Website eCommerce,
+            customer portal invoices, and payment links.
+        </p>
+        <div class="row mt-4">
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <h4 class="card-title">Key Capabilities</h4>
+                        <ul class="mb-0">
+                            <li>Standard Odoo 20 redirect flow with no custom browser scripts.</li>
+                            <li>Supports <strong>PEN</strong> and <strong>USD</strong> with separate API keys per currency (you may configure one or both).</li>
+                            <li>Sandbox (test) and Production (live) environments controlled by the <code>is_live</code> toggle.</li>
+                            <li>Server-to-server status verification upon customer return.</li>
+                            <li>Automatic background polling every 2 minutes for pending transactions created within the last 6 hours.</li>
+                            <li>Manual status verification action available to System Administrators.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <h4 class="card-title">External Service &amp; Data Privacy</h4>
+                        <p>
+                            <strong>External service required:</strong> This module connects to the ATIX payment
+                            gateway service and requires an active ATIX merchant account with valid API key(s)
+                            for PEN and/or USD.
+                        </p>
+                        <p class="mb-1"><strong>Data transmitted to ATIX per payment session:</strong></p>
+                        <ul class="mb-2">
+                            <li>Transaction amount</li>
+                            <li>Currency code (PEN or USD)</li>
+                            <li>Odoo transaction reference</li>
+                            <li>Customer email address</li>
+                        </ul>
+                        <p class="small text-muted mb-0">
+                            API keys are stored with System Administrator access only and are never sent to the
+                            customer's browser.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container py-4">
+    <div class="container">
+        <h2 class="mb-3">Installation</h2>
+        <ol>
+            <li>Copy the <code>payment_atix</code> folder into your Odoo 20.0 addons directory.</li>
+            <li>Restart the Odoo server.</li>
+            <li>Enable Developer Mode, open <strong>Apps</strong>, and click <strong>Update Apps List</strong>.</li>
+            <li>Search for <strong>Proveedor de pago: ATIX</strong> (<code>payment_atix</code>) and click <strong>Install</strong>.</li>
+        </ol>
+    </div>
+</section>
+
+<section class="oe_container bg-light py-4">
+    <div class="container">
+        <h2 class="mb-3">Step-by-Step Configuration</h2>
+        <ol class="mb-4">
+            <li class="mb-2">
+                <strong>Open the ATIX provider:</strong> Navigate to
+                <em>Invoicing / Accounting &rarr; Configuration &rarr; Payment Providers</em> (or
+                <em>Website &rarr; Configuration &rarr; Payment Providers</em>) and select <strong>ATIX</strong>.
+            </li>
+            <li class="mb-2">
+                <strong>Enter API Keys:</strong> In the Credentials section (visible to System Administrators),
+                enter your <strong>API Key (PEN)</strong> and/or <strong>API Key (USD)</strong>.
+                You can configure only one currency if your store operates in a single currency.
+            </li>
+            <li class="mb-2">
+                <strong>Select Sandbox or Production mode:</strong> Use the <strong>Live Mode</strong>
+                (<code>is_live</code>) setting. Keep it disabled for Sandbox testing and enable it only
+                when ready to accept live Production payments.
+            </li>
+            <li class="mb-2">
+                <strong>Copy the Return URL:</strong> Copy the read-only <strong>ATIX Return URL</strong>
+                displayed on the provider form:
+                <code>&lt;your-odoo-domain&gt;/payment_atix/status/{{{tokenid}}}</code>.
+            </li>
+            <li class="mb-2">
+                <strong>Configure the ATIX Merchant Dashboard:</strong> Log in to the ATIX Merchant Dashboard
+                at <code>dashboard.atix.com.pe</code> and paste the exact Return URL into both the
+                <strong>Approved Redirect URL</strong> and <strong>Rejected Redirect URL</strong> settings.
+                ATIX replaces <code>{{{tokenid}}}</code> with the session token when redirecting the customer back.
+            </li>
+            <li class="mb-2">
+                <strong>Publish the provider:</strong> Publish ATIX on your website and confirm the
+                <strong>Card</strong> payment method is active.
+            </li>
+        </ol>
+
+        <div class="row">
+            <div class="col-md-6 mb-3 text-center">
+                <img src="image3.png" alt="ATIX Dashboard Configuration Step 1" class="img-fluid rounded border shadow-sm mb-2"/>
+                <p class="small text-muted">ATIX Merchant Dashboard: locating gateway redirect settings</p>
+            </div>
+            <div class="col-md-6 mb-3 text-center">
+                <img src="image4.png" alt="ATIX Dashboard Configuration Step 2" class="img-fluid rounded border shadow-sm mb-2"/>
+                <p class="small text-muted">ATIX Merchant Dashboard: configuring approved and rejected return URLs</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <h3>Testing a Payment</h3>
+                <p>
+                    Keep <strong>Live Mode</strong> (<code>is_live</code>) disabled and configure your ATIX
+                    Sandbox API key. Start a checkout in PEN or USD from the online shop, a portal invoice,
+                    or a payment link. After completing or canceling the test payment on the ATIX Sandbox page,
+                    you will be redirected back to Odoo, where the server queries ATIX directly and updates
+                    the transaction status.
+                </p>
+            </div>
+            <div class="col-md-6 mb-3">
+                <h3>Automatic &amp; Manual Status Sync</h3>
+                <p>
+                    In addition to real-time verification on customer return, a scheduled action runs every
+                    <strong>2 minutes</strong> to check pending ATIX transactions created within the last
+                    <strong>6 hours</strong>. System Administrators can also run the manual
+                    <em>Consulta estado de pago por pasarela ATIX</em> server action directly from the
+                    Payment Transaction form or list view.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container bg-light py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <h4>Compatibility</h4>
+                <ul class="mb-0">
+                    <li>Odoo 20.0 Community Edition</li>
+                    <li>Odoo 20.0 Enterprise Edition</li>
+                    <li>On-premise and Odoo.sh deployments</li>
+                </ul>
+            </div>
+            <div class="col-md-6 mb-3">
+                <h4>License</h4>
+                <p class="mb-0">
+                    Distributed under the <strong>Odoo Proprietary License v1.0 (OPL-1)</strong>.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
