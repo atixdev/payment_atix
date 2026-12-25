@@ -11,6 +11,7 @@ class AtixCommon(PaymentCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.enable_process_patcher = False
         cls.currency_pen = cls.env['res.currency'].with_context(active_test=False).search(
             [('name', '=', 'PEN')], limit=1
         )
